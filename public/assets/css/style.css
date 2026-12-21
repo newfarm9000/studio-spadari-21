@@ -255,3 +255,7 @@ p{margin:0 0 1em}
 img.pos-top{object-position:50% 15%}
 img.pos-center{object-position:50% 50%}
 img.pos-bottom{object-position:50% 85%}
+/* Pulsante Accedi (area riservata aste) */
+.nav ul li a.nav-login{gap:8px;padding:9px 16px}
+.nav ul li a.nav-login .ic{width:16px;height:16px}
+@media (max-width:1080px){.nav ul{gap:22px}}

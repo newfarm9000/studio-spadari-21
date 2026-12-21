@@ -1,0 +1,15 @@
+{
+  "name": "studio-spadari-21",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply spadari21-aste --local && wrangler dev",
+    "setup": "node scripts/setup.mjs",
+    "deploy": "wrangler deploy",
+    "admin": "node scripts/create-admin.mjs",
+    "logs": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.40.0"
+  }
+}

@@ -1,0 +1,34 @@
+name = "studio-spadari-21"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Sito statico (public/) + Worker per /aste e il modulo contatti
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+run_worker_first = ["/aste/*", "/aste", "/contact.php", "/__scheduled", "!/aste/assets/*"]
+
+# Database (creato con: npm run setup)
+[[d1_databases]]
+binding = "DB"
+database_name = "spadari21-aste"
+database_id = "da2d489a-99d4-4ca9-86e2-1aaa5a861770"
+migrations_dir = "migrations"
+
+# File: immagini lotti, documenti, contabili, documenti d'identità
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "spadari21-aste-files"
+
+# Chiusura aste, scadenza finestre di pagamento, pulizia sessioni
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+# Dominio usato nei link delle email (vuoto = dominio da cui si usa il sito)
+BASE_URL = ""
+MAIL_FROM = "Studio Spadari 21 – Aste <noreply@studiospadari21.it>"
+CONTACT_TO = "info@studiospadari21.it"
+# Segreti (npx wrangler secret put NOME): RESEND_API_KEY  → invio email reali tramite resend.com

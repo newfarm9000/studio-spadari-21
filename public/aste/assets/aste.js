@@ -71,19 +71,69 @@
     });
   });
 
-  // Galleria
+  // Galleria: frecce, contatore, tastiera, swipe, schermo intero
   var g = $('[data-gallery]');
   if (g) {
     var main = $('[data-gallery-main]', g), cap = $('[data-gallery-caption]', g);
-    $$('.gallery-thumbs button', g).forEach(function (b) {
-      b.addEventListener('click', function () {
-        main.src = b.dataset.full;
-        cap.textContent = b.dataset.caption || ''; cap.hidden = !b.dataset.caption;
-        $$('.gallery-thumbs button', g).forEach(function (x) { x.classList.toggle('on', x === b); });
+    var thumbs = $$('.gallery-thumbs button', g);
+    var items = thumbs.length ? thumbs.map(function (b) { return { src: b.dataset.full, cap: b.dataset.caption || '' }; })
+      : [{ src: main.getAttribute('src'), cap: cap ? cap.textContent : '' }];
+    var lb = $('[data-lightbox]', g), lbImg = lb && $('[data-lb-img]', lb), lbCap = lb && $('[data-lb-caption]', lb);
+    var idx = 0;
+    var show = function (i) {
+      idx = (i + items.length) % items.length;
+      var it = items[idx];
+      main.classList.add('fading');
+      var im = new Image();
+      im.onload = im.onerror = function () { main.src = it.src; main.classList.remove('fading'); };
+      im.src = it.src;
+      if (cap) { cap.textContent = it.cap; cap.hidden = !it.cap; }
+      thumbs.forEach(function (x, k) { x.classList.toggle('on', k === idx); if (k === idx && x.scrollIntoView) x.parentNode.parentNode.scrollTo({ left: x.parentNode.offsetLeft - 40, behavior: 'smooth' }); });
+      $$('[data-gal-index]', g).forEach(function (n) { n.textContent = idx + 1; });
+      if (lb && !lb.hidden) { lbImg.src = it.src; lbCap.textContent = it.cap; }
+    };
+    thumbs.forEach(function (b, k) { b.addEventListener('click', function () { show(k); }); });
+    $$('[data-gal-prev]', g).forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); show(idx - 1); }); });
+    $$('[data-gal-next]', g).forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); show(idx + 1); }); });
+    var open = function () {
+      if (!lb) return;
+      lbImg.src = items[idx].src; lbCap.textContent = items[idx].cap;
+      lb.hidden = false; document.body.classList.add('no-scroll');
+      $('[data-lb-close]', lb).focus();
+    };
+    var close = function () { if (!lb) return; lb.hidden = true; document.body.classList.remove('no-scroll'); };
+    main.addEventListener('click', open);
+    $$('[data-gal-open]', g).forEach(function (b) { b.addEventListener('click', open); });
+    if (lb) {
+      $('[data-lb-close]', lb).addEventListener('click', close);
+      lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (lb && !lb.hidden) {
+        if (e.key === 'Escape') close();
+        else if (e.key === 'ArrowLeft') show(idx - 1);
+        else if (e.key === 'ArrowRight') show(idx + 1);
+      }
+    });
+    // swipe
+    [main.parentNode, lb].forEach(function (zone) {
+      if (!zone || items.length < 2) return;
+      var x0 = null;
+      zone.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      zone.addEventListener('touchend', function (e) {
+        if (x0 === null) return;
+        var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) show(idx + (dx < 0 ? 1 : -1));
       });
     });
-    main.addEventListener('click', function () { window.open(main.src, '_blank', 'noopener'); });
   }
+
+  // Barra mobile: "Rilancia" porta al campo offerta
+  var mb = $('[data-mbar-bid]');
+  if (mb) mb.addEventListener('click', function (e) {
+    var inp = document.querySelector('[data-bid-input]');
+    if (inp) { e.preventDefault(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { inp.focus(); inp.select(); }, 400); }
+  });
 
   // Conferme
   $$('form[data-confirm]').forEach(function (f) {

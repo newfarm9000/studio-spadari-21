@@ -86,6 +86,34 @@
     lastPhase = s.phase;
   }
 
+  // Copie di stato fuori dal pannello (testata, barra dati, barra mobile)
+  var dq = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  function mirror() {
+    var now = Date.now() + offset, lbl = el.timerLabel.textContent;
+    dq('[data-timer-mirror]').forEach(function (m) {
+      m.textContent = m.tagName === 'SMALL' ? (state.phase === 'chiusa' ? 'Gara conclusa' : lbl + ' ' + el.timer.textContent) : el.timer.textContent;
+    });
+    dq('[data-timer-label-mirror]').forEach(function (m) { m.textContent = lbl; });
+    var bl = state.phase === 'chiusa' ? 'Esito' : state.best !== null ? 'Offerta attuale' : 'Offerta minima';
+    dq('[data-best-label-mirror]').forEach(function (m) { m.textContent = bl; });
+    dq('[data-best-mirror]').forEach(function (m) {
+      var t = el.best.textContent;
+      if (m.textContent !== t) { m.textContent = t; m.classList.remove('flash-up'); void m.offsetWidth; m.classList.add('flash-up'); }
+    });
+    var bm = document.querySelector('[data-phase-mirror]');
+    if (bm) {
+      bm.className = el.badge.className;
+      bm.innerHTML = (state.phase === 'in_corso' ? '<i class="dot"></i>' : '');
+      bm.appendChild(document.createTextNode(state.phase_label));
+    }
+    var fm = document.querySelector('[data-fine-mirror]');
+    if (fm && state.phase !== 'in_programma') fm.textContent = 'Chiusura ' + fmtDate(state.fine).slice(0, -3);
+    var fs = document.querySelector('[data-fine-short]');
+    if (fs && state.phase !== 'in_programma') fs.textContent = fmtDate(state.fine).slice(0, -3);
+    var urgent = (state.phase === 'in_corso') && state.fine - now > 0 && state.fine - now < 5 * 60000;
+    document.body.classList.toggle('lot-urgent', urgent);
+  }
+
   function tick() {
     var now = Date.now() + offset;
     if (state.phase === 'in_programma') {
@@ -104,6 +132,7 @@
       el.timer.textContent = '—';
       root.classList.remove('urgent');
     }
+    mirror();
   }
 
   var polling = false;

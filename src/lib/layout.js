@@ -3,7 +3,7 @@ import { e } from './util.js';
 import { isStaff, isAdmin, displayName } from './core.js';
 import { phase, phaseLabel, STATI_CAUZIONE } from './auction.js';
 
-const V = 'v=4';
+const V = 'v=5';
 const FONTS = '<link rel="preconnect" href="https://fonts.bunny.net"><link rel="stylesheet" href="https://fonts.bunny.net/css?family=libre-caslon-text:400,400i,700|inter:400,500,600&display=swap">';
 
 export const SPRITE = `<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
@@ -21,6 +21,17 @@ export const SPRITE = `<svg width="0" height="0" class="sprite" aria-hidden="tru
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-columns" viewBox="0 0 24 24"><path d="M3 21h18M4 18h16M5.5 18v-8M9.8 18v-8M14.2 18v-8M18.5 18v-8M3 10h18L12 4z"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 18l6-6 4 4 8-8M15 8h6v6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></symbol>
+<symbol id="i-engine" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V3h10v18M14 9h6v12M2 21h20M7 7h1M10 7h1M7 11h1M10 11h1M7 15h1M10 15h1"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
 </defs></svg>`;
 
 export function flashesHtml(c, wrap = true) {

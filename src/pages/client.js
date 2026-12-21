@@ -132,10 +132,22 @@ export async function lotto(c) {
   const problem = await depositOpenProblem(c, a, u);
   const win = await c.setting('finestra_cauzione_min');
 
-  const gallery = imgs.length ? `<div class="gallery" data-gallery><figure class="gallery-main">
-      <img src="${mediaUrl(imgs[0].file)}" alt="${e(imgs[0].didascalia || a.titolo)}" width="${imgs[0].larghezza}" height="${imgs[0].altezza}" data-gallery-main>
-      <figcaption data-gallery-caption ${imgs[0].didascalia ? '' : 'hidden'}>${e(imgs[0].didascalia)}</figcaption></figure>
-      ${imgs.length > 1 ? `<ul class="gallery-thumbs">${imgs.map((im, i) => `<li><button type="button" class="${i ? '' : 'on'}" data-full="${mediaUrl(im.file)}" data-caption="${e(im.didascalia)}" aria-label="Immagine ${i + 1}"><img src="${mediaUrl(im.thumb)}" alt="" loading="lazy" width="160" height="110"></button></li>`).join('')}</ul>` : ''}
+  const n = imgs.length;
+  const gallery = n ? `<div class="gallery" data-gallery>
+      <figure class="gallery-main">
+        <img src="${mediaUrl(imgs[0].file)}" alt="${e(imgs[0].didascalia || a.titolo)}" width="${imgs[0].larghezza}" height="${imgs[0].altezza}" data-gallery-main>
+        <figcaption data-gallery-caption ${imgs[0].didascalia ? '' : 'hidden'}>${e(imgs[0].didascalia)}</figcaption>
+        ${n > 1 ? `<button type="button" class="gal-nav prev" data-gal-prev aria-label="Foto precedente"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+        <button type="button" class="gal-nav next" data-gal-next aria-label="Foto successiva"><svg class="ic"><use href="#i-chev-r"/></svg></button>` : ''}
+        <span class="gal-count"><span data-gal-index>1</span> / ${n}</span>
+        <button type="button" class="gal-expand" data-gal-open aria-label="Apri a schermo intero"><svg class="ic"><use href="#i-expand"/></svg> Schermo intero</button>
+      </figure>
+      ${n > 1 ? `<ul class="gallery-thumbs">${imgs.map((im, i) => `<li><button type="button" class="${i ? '' : 'on'}" data-full="${mediaUrl(im.file)}" data-caption="${e(im.didascalia)}" aria-label="Immagine ${i + 1}"><img src="${mediaUrl(im.thumb)}" alt="" loading="lazy" width="160" height="110"></button></li>`).join('')}</ul>` : ''}
+      <div class="lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="Galleria fotografica">
+        <button type="button" class="lb-close" data-lb-close aria-label="Chiudi"><svg class="ic"><use href="#i-x"/></svg></button>
+        ${n > 1 ? '<button type="button" class="lb-nav prev" data-gal-prev aria-label="Foto precedente"><svg class="ic"><use href="#i-chev-l"/></svg></button><button type="button" class="lb-nav next" data-gal-next aria-label="Foto successiva"><svg class="ic"><use href="#i-chev-r"/></svg></button>' : ''}
+        <figure><img alt="" data-lb-img><figcaption><span data-lb-caption></span><span class="lb-count"><span data-gal-index>1</span> / ${n}</span></figcaption></figure>
+      </div>
     </div>` : '';
   const docVisible = (d) => d.visibilita !== 'partecipanti' || approved || isStaff(u);
   const docsHtml = docs.length ? `<div class="block"><h2>Documentazione</h2><ul class="docs">${docs.map((d) => {
@@ -164,34 +176,109 @@ export async function lotto(c) {
     if (dep?.stato === 'scaduta') part += '<div class="flash flash-info">La precedente finestra di pagamento è scaduta senza contabile.</div>';
     part += problem ? `<p class="muted">${e(problem)}</p>` : `<form method="post" action="/aste/partecipa">${c.csrfField()}<input type="hidden" name="asta_id" value="${id}">
       ${a.cauzione_importo ? `<p class="muted">Cliccando apri una finestra di <strong>${e(win)} minuti</strong> per effettuare il bonifico della cauzione di <strong>${money(a.cauzione_importo)}</strong> e caricare la contabile.</p>` : ''}
-      <label class="check"><input type="checkbox" name="accetto" value="1" required> Ho letto il <a href="/aste/regolamento" target="_blank">regolamento</a> e le condizioni di vendita</label>
+      <label class="check"><input type="checkbox" name="accetto" value="1" required> <span>Ho letto il <a href="/aste/regolamento" target="_blank">regolamento</a> e le condizioni di vendita</span></label>
       <button class="btn btn-gold btn-block" type="submit"><svg class="ic"><use href="#i-gavel"/></svg> Partecipa all'asta</button></form>`;
   }
 
   const bestTxt = ph === 'chiusa' ? (a.esito === 'aggiudicata' ? money(a.prezzo_aggiudicazione) : 'Asta deserta') : money(st.best ?? a.offerta_minima);
-  const body = `<section class="section-tight"><div class="container lot-layout"><div class="lot-main">
+  const bestLbl = ph === 'chiusa' ? 'Esito' : st.best !== null ? 'Offerta attuale' : 'Offerta minima';
+  const cv = imgs.find((im) => im.id === a.copertina_id) || imgs[0];
+  const timerLbl = ph === 'in_programma' ? 'Apertura gara tra' : ph === 'in_corso' ? 'Chiusura tra' : 'Gara conclusa';
+  const badgeCls = ph === 'in_corso' ? 'live' : ph === 'in_programma' ? 'soon' : a.esito === 'aggiudicata' ? 'done' : 'off';
+
+  // ---- testata con foto e countdown
+  const hero = `<section class="lot-hero${cv ? ' has-photo' : ''}">
+    ${cv ? `<img class="lot-hero-bg" src="${mediaUrl(cv.file)}" alt="" aria-hidden="true">` : ''}
+    <div class="container lot-hero-grid">
+      <div class="lot-hero-copy">
+        <nav class="crumbs" aria-label="Percorso"><a href="/aste/">Le mie aste</a><span aria-hidden="true">/</span><span>${e(a.codice)}</span></nav>
+        <p class="eyebrow eyebrow-light">${e(a.codice)} · ${e(CATEGORIE[a.categoria] || '')}</p>
+        <h1>${e(a.titolo)}</h1>
+        ${a.sottotitolo ? `<p class="lead">${e(a.sottotitolo)}</p>` : ''}
+        ${a.ubicazione ? `<p class="lot-hero-place"><svg class="ic"><use href="#i-pin"/></svg>${e(a.ubicazione)}</p>` : ''}
+      </div>
+      <div class="lot-hero-clock">
+        <span class="badge badge-${badgeCls}" data-phase-mirror>${ph === 'in_corso' ? '<i class="dot"></i>' : ''}${e(st.phase_label)}</span>
+        <p class="lbl" data-timer-label-mirror>${timerLbl}</p>
+        <p class="clock" data-timer-mirror>—</p>
+        <p class="sub" data-fine-mirror>${ph === 'in_programma' ? 'Apertura ' + fmtDt(a.inizio) : 'Chiusura ' + fmtDt(a.fine)}</p>
+      </div>
+    </div>
+  </section>
+  <div class="lot-facts-wrap"><div class="container"><ul class="lot-facts">
+    <li class="hl"><svg class="ic"><use href="#i-trend"/></svg><div><span data-best-label-mirror>${bestLbl}</span><strong data-best-mirror>${bestTxt}</strong></div></li>
+    <li><svg class="ic"><use href="#i-tag"/></svg><div><span>Prezzo base</span><strong>${money(a.prezzo_base)}</strong></div></li>
+    <li><svg class="ic"><use href="#i-gavel"/></svg><div><span>Rilancio minimo</span><strong>${money(a.rilancio_minimo)}</strong></div></li>
+    <li><svg class="ic"><use href="#i-bank"/></svg><div><span>Cauzione</span><strong>${a.cauzione_importo ? money(a.cauzione_importo) : 'Non richiesta'}</strong></div></li>
+    <li><svg class="ic"><use href="#i-cal"/></svg><div><span>${ph === 'in_programma' ? 'Apertura gara' : 'Chiusura'}</span><strong data-fine-short>${ph === 'in_programma' ? fmtDt(a.inizio) : fmtDt(a.fine)}</strong></div></li>
+  </ul></div></div>`;
+
+  // ---- caratteristiche con icone
+  const carIcon = (l) => {
+    const t = l.toLowerCase();
+    if (/superfic|mq|metri quadr|lunghez|larghez|dimension|pescaggio|altezz/.test(t)) return 'i-ruler';
+    if (/anno|costruz|immatricol|data|refit/.test(t)) return 'i-cal';
+    if (/motor|potenz|\bcv\b|\bhp\b|kw|ore|cilindr|velocit/.test(t)) return 'i-engine';
+    if (/cabin|vani|locali|camer|posti|bagn|stanz/.test(t)) return 'i-home';
+    if (/piano|ascensor|edificio|condomin/.test(t)) return 'i-building';
+    if (/cantiere|marca|modello|costrutt/.test(t)) return 'i-tag';
+    if (/bandiera|targa|matricol|registro|catast/.test(t)) return 'i-doc';
+    if (/energ|classe|consum|carbur/.test(t)) return 'i-bolt';
+    return 'i-check';
+  };
+  const carCards = [
+    ...(a.procedura_rif ? [{ etichetta: 'Procedura', valore: a.procedura_rif, ic: 'i-doc' }] : []),
+    ...car.map((x) => ({ ...x, ic: carIcon(x.etichetta) })),
+    ...(a.referente ? [{ etichetta: 'Referente', valore: a.referente, ic: 'i-user' }] : []),
+  ];
+  const carHtml = carCards.length ? `<div class="block"><h2>Caratteristiche</h2><ul class="car-grid">${carCards.map((x) =>
+    `<li><svg class="ic"><use href="#${x.ic}"/></svg><div><span>${e(x.etichetta)}</span><strong>${e(x.valore)}</strong></div></li>`).join('')}</ul></div>` : '';
+  const mapHtml = a.ubicazione ? `<div class="block"><h2>Ubicazione</h2><p class="lot-place-line"><svg class="ic"><use href="#i-pin"/></svg>${e(a.ubicazione)}</p>
+    <div class="map-frame"><iframe src="https://maps.google.com/maps?q=${encodeURIComponent(a.ubicazione)}&z=13&output=embed" loading="lazy" title="Mappa: ${e(a.ubicazione)}" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+    <p class="small"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.ubicazione)}" target="_blank" rel="noopener">Apri in Google Maps ↗</a></p></div>` : '';
+
+  // ---- percorso del cliente (4 passi)
+  let steps = '';
+  if (!isStaff(u)) {
+    const ds = dep?.stato;
+    const cauzioneOk = ds === 'da_verificare' || ds === 'approvata';
+    const s2 = cauzioneOk ? 'done' : 'current';
+    const s3 = ds === 'approvata' ? 'done' : ds === 'da_verificare' ? 'current' : 'todo';
+    const s4 = ph === 'chiusa' && ds === 'approvata' ? 'done' : ds === 'approvata' ? 'current' : 'todo';
+    const stp = (cls, n, l) => `<li class="${cls}"><span class="n">${cls === 'done' ? '<svg class="ic"><use href="#i-check"/></svg>' : n}</span><span class="l">${l}</span></li>`;
+    steps = `<ol class="steps-bar">${stp('done', 1, 'Autorizzato')}${stp(s2, 2, a.cauzione_importo ? 'Cauzione' : 'Iscrizione')}${stp(s3, 3, 'Verifica')}${stp(s4, 4, 'Gara')}</ol>`;
+  }
+
+  // ---- barra fissa su telefono
+  let mAction = '';
+  if (ph !== 'chiusa' && !isStaff(u)) {
+    if (approved && ph === 'in_corso') mAction = '<a class="btn btn-gold btn-sm" href="#live" data-mbar-bid>Rilancia</a>';
+    else if (dep?.stato === 'attesa_pagamento') mAction = `<a class="btn btn-gold btn-sm" href="/aste/partecipa?c=${dep.id}">Versa cauzione</a>`;
+    else if (!problem) mAction = '<a class="btn btn-gold btn-sm" href="#live">Partecipa</a>';
+  }
+  const mbar = `<div class="mbar" data-mbar><div><span data-best-label-mirror>${bestLbl}</span><strong data-best-mirror>${bestTxt}</strong><small data-timer-mirror>—</small></div>${mAction}</div>`;
+
+  const body = `${hero}<section class="section-tight"><div class="container lot-layout"><div class="lot-main">
     ${a.stato === 'bozza' ? '<div class="flash flash-info">Anteprima: il lotto è in bozza.</div>' : ''}
     ${a.stato === 'sospesa' ? '<div class="flash flash-error">La gara è temporaneamente sospesa.</div>' : ''}
     ${gallery}
     ${a.descrizione ? `<div class="block"><h2>Descrizione del bene</h2><div class="prose">${nl2p(a.descrizione)}</div></div>` : ''}
-    ${car.length || a.ubicazione || a.procedura_rif ? `<div class="block"><h2>Caratteristiche</h2><table class="specs">
-      ${a.ubicazione ? `<tr><th>Ubicazione</th><td>${e(a.ubicazione)}</td></tr>` : ''}${a.procedura_rif ? `<tr><th>Procedura</th><td>${e(a.procedura_rif)}</td></tr>` : ''}
-      ${car.map((x) => `<tr><th>${e(x.etichetta)}</th><td>${e(x.valore)}</td></tr>`).join('')}${a.referente ? `<tr><th>Referente</th><td>${e(a.referente)}</td></tr>` : ''}</table></div>` : ''}
+    ${carHtml}
+    ${mapHtml}
     ${docsHtml}
     ${a.condizioni ? `<div class="block"><h2>Condizioni di vendita</h2><div class="prose">${nl2p(a.condizioni)}</div></div>` : ''}
   </div>
   <aside class="lot-side">
     <div class="panel live" id="live" data-asta="${id}" data-api="/aste/api/stato?id=${id}" data-bid="/aste/api/offerta" data-csrf="${c.csrf}" data-poll="3" data-state="${e(JSON.stringify(st))}">
+      ${steps}
       <div class="live-head"><span class="badge" data-phase-badge>${e(st.phase_label)}</span><span class="live-count"><span data-count>${st.count}</span> offerte</span></div>
-      <div class="live-timer"><p class="live-timer-label" data-timer-label>${ph === 'in_programma' ? 'Apertura gara tra' : ph === 'in_corso' ? 'Chiusura tra' : 'Gara conclusa'}</p>
+      <div class="live-timer"><p class="live-timer-label" data-timer-label>${timerLbl}</p>
         <p class="live-timer-value" data-timer>—</p><p class="live-timer-sub" data-timer-sub>${ph === 'in_programma' ? fmtDt(a.inizio) : 'Chiusura: ' + fmtDt(a.fine, true)}</p>
         <p class="live-ext" data-ext ${a.proroghe ? '' : 'hidden'}>Prorogata <span data-ext-n>${a.proroghe}</span> volte</p></div>
       <div class="live-price"><p class="lbl" data-best-label>${st.best !== null ? 'Offerta più alta' : ph === 'chiusa' ? 'Esito' : 'Offerta minima'}</p>
         <p class="big" data-best>${bestTxt}</p><p class="who" data-best-who>${e(st.best_label || '')}</p></div>
-      <dl class="kv"><div><dt>Prezzo base</dt><dd>${money(a.prezzo_base)}</dd></div>
+      <dl class="kv">
         ${a.offerta_minima !== a.prezzo_base ? `<div><dt>Offerta minima</dt><dd>${money(a.offerta_minima)}</dd></div>` : ''}
-        <div><dt>Rilancio minimo</dt><dd>${money(a.rilancio_minimo)}</dd></div>
-        <div><dt>Cauzione</dt><dd>${a.cauzione_importo ? money(a.cauzione_importo) : 'Non richiesta'}</dd></div>
         <div><dt>Iscrizioni entro</dt><dd>${fmtDt(a.termine_iscrizione)}</dd></div><div><dt>Apertura gara</dt><dd>${fmtDt(a.inizio)}</dd></div>
         <div><dt>Chiusura prevista</dt><dd data-fine-txt>${fmtDt(a.fine)}</dd></div>
         ${a.proroga_min && a.proroga_soglia_min ? `<div class="full"><dt>Proroga</dt><dd>Offerte negli ultimi ${a.proroga_soglia_min} min prorogano di ${a.proroga_min} min${a.proroga_max ? ' (max ' + a.proroga_max + ')' : ''}</dd></div>` : ''}</dl>
@@ -200,9 +287,8 @@ export async function lotto(c) {
     <div class="panel"><h3>Registro offerte</h3><ol class="bids" data-bids>
       ${st.offerte.length ? st.offerte.map((o) => `<li class="${o.mine ? 'mine' : ''}"><span>${e(o.label)}</span><strong>${money(o.importo)}</strong><small>${e(o.quando)}</small></li>`).join('') : '<li class="empty-li">Nessuna offerta</li>'}</ol>
       <p class="muted small">Gli offerenti sono identificati da un numero per garantire la riservatezza della gara.</p></div>
-  </aside></div></section>`;
-  return page(c, a.titolo, body, { active: 'aste', crumbs: [['Le mie aste', '/aste/']], scripts: ['/aste/assets/live.js'],
-    hero: { eyebrow: `${a.codice} · ${CATEGORIE[a.categoria] || ''}`, titleHtml: e(a.titolo), lead: a.sottotitolo, crumb: a.codice } });
+  </aside></div></section>${mbar}`;
+  return page(c, a.titolo, body, { active: 'aste', bodyClass: 'lot-page', scripts: ['/aste/assets/live.js'] });
 }
 
 // ================================================================ CAUZIONE (finestra di pagamento)

@@ -158,7 +158,7 @@ export class Ctx {
   html(body, status = 200) {
     return new Response(body, { status, headers: this.headers({
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.bunny.net; font-src https://fonts.bunny.net; img-src 'self' data: blob:; script-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'",
+      'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.bunny.net; font-src https://fonts.bunny.net; img-src 'self' data: blob:; script-src 'self'; form-action 'self'; frame-src 'self' https://maps.google.com https://www.google.com; frame-ancestors 'self'; base-uri 'self'",
     }) });
   }
   redirect(loc, status = 303) {

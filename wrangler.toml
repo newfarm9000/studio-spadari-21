@@ -23,6 +23,9 @@ binding = "FILES"
 bucket_name = "spadari21-aste-files"
 
 # Chiusura aste, scadenza finestre di pagamento, pulizia sessioni
+[observability]
+enabled = true
+
 [triggers]
 crons = ["* * * * *"]
 

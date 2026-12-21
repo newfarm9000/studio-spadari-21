@@ -91,10 +91,13 @@
           });
         });
       }, Promise.resolve()).then(function () {
-        return fetch(form.getAttribute('action') || location.href, { method: 'POST', body: fd, credentials: 'same-origin' });
-      }).then(function (r) { location.href = r.url; })
-        .catch(function () {
-          alert('Caricamento non riuscito: riprova.');
+        return fetch(form.getAttribute('action') || location.href, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Upload-Fetch': '1', 'Accept': 'application/json' } });
+      }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) { location.href = d.redirect || location.href; })
+        .catch(function (err) {
+          alert('Salvataggio non riuscito (' + (err && err.message || 'errore di rete') + '). Riprova; se il problema continua, prova senza immagini e aggiungile dopo dalla scheda "Immagini e documenti".');
           delete form.dataset.sending; if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
         });
     });

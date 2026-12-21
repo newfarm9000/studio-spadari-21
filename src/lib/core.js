@@ -161,7 +161,11 @@ export class Ctx {
       'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.bunny.net; font-src https://fonts.bunny.net; img-src 'self' data: blob:; script-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'",
     }) });
   }
-  redirect(loc, status = 303) { return new Response(null, { status, headers: this.headers({ Location: loc }) }); }
+  redirect(loc, status = 303) {
+    // upload con ridimensionamento immagini (fetch): il browser deve navigare lui, così messaggi e dati del modulo non vanno persi
+    if (this.req.headers.get('X-Upload-Fetch') === '1') return this.json({ redirect: loc });
+    return new Response(null, { status, headers: this.headers({ Location: loc }) });
+  }
   json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: this.headers({ 'Content-Type': 'application/json; charset=utf-8' }) }); }
   text(t, status = 200) { return new Response(t, { status, headers: this.headers({ 'Content-Type': 'text/plain; charset=utf-8' }) }); }
 

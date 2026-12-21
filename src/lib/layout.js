@@ -3,7 +3,7 @@ import { e } from './util.js';
 import { isStaff, isAdmin, displayName } from './core.js';
 import { phase, phaseLabel, STATI_CAUZIONE } from './auction.js';
 
-const V = 'v=3';
+const V = 'v=4';
 const FONTS = '<link rel="preconnect" href="https://fonts.bunny.net"><link rel="stylesheet" href="https://fonts.bunny.net/css?family=libre-caslon-text:400,400i,700|inter:400,500,600&display=swap">';
 
 export const SPRITE = `<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>

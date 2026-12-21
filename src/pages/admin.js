@@ -175,7 +175,7 @@ export async function asta(c) {
         if (tipo === 'fissa' && fisso === null) errs.push('Importo cauzione non valido.');
         const iban = normIban(await P('iban'));
         const imp = cauzioneAmount(d.prezzo_base ?? pb ?? 0, tipo, perc, fisso);
-        if (imp > 0 && !validIban(iban)) errs.push('IBAN per il deposito cauzione non valido.');
+        if (imp > 0 && !validIban(iban)) errs.push(iban ? 'IBAN per il deposito cauzione non valido.' : 'Inserisci l\'IBAN su cui versare la cauzione (puoi impostarne uno predefinito in Impostazioni).');
         Object.assign(d, { cauzione_tipo: tipo, cauzione_perc: perc, cauzione_importo: imp, iban, intestatario: await P('intestatario'), banca: await P('banca'), bic: (await P('bic')).toUpperCase() });
         if (imp > 0 && !d.intestatario) errs.push("Indica l'intestatario del conto.");
       }

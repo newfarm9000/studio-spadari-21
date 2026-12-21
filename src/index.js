@@ -4,6 +4,7 @@ import { closeDue, expireDeposits } from './lib/auction.js';
 import { now } from './lib/util.js';
 import * as P from './pages/client.js';
 import * as A from './pages/admin.js';
+import * as S from './pages/sito.js';
 
 const ROUTES = {
   '/aste': P.elenco, '/aste/': P.elenco,
@@ -13,6 +14,8 @@ const ROUTES = {
   '/aste/admin': A.dashboard, '/aste/admin/': A.dashboard, '/aste/admin/aste': A.aste, '/aste/admin/asta': A.asta,
   '/aste/admin/cauzioni': A.cauzioni, '/aste/admin/utenti': A.utenti, '/aste/admin/utente': A.utente,
   '/aste/admin/impostazioni': A.impostazioni, '/aste/admin/log': A.log, '/aste/admin/email': A.emailLog, '/aste/admin/export': A.exportCsv,
+  '/aste/admin/sito': A.sito,
+  '/': S.home, '/index.html': S.home,
   '/contact.php': P.contatti,
 };
 
@@ -22,6 +25,7 @@ export default {
     const path = url.pathname;
     let handler = ROUTES[path];
     if (!handler && path.startsWith('/aste/media/')) handler = P.media;
+    if (!handler && path.startsWith('/sito/foto/')) handler = S.foto;
     if (!handler) return env.ASSETS.fetch(req);
 
     const c = new Ctx(req, env, exec);
@@ -31,6 +35,7 @@ export default {
         const origin = req.headers.get('Origin');
         if (origin && origin !== url.origin) return c.text('Origine non consentita.', 403);
       }
+      if (handler === S.home || handler === S.foto) return await handler(c);
       await c.loadSession();
       const res = await handler(c);
       await c.saveSession();

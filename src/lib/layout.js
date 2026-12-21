@@ -3,7 +3,7 @@ import { e } from './util.js';
 import { isStaff, isAdmin, displayName } from './core.js';
 import { phase, phaseLabel, STATI_CAUZIONE } from './auction.js';
 
-const V = 'v=2';
+const V = 'v=3';
 const FONTS = '<link rel="preconnect" href="https://fonts.bunny.net"><link rel="stylesheet" href="https://fonts.bunny.net/css?family=libre-caslon-text:400,400i,700|inter:400,500,600&display=swap">';
 
 export const SPRITE = `<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
@@ -70,7 +70,7 @@ export async function adminPage(c, title, active, body, actions = {}) {
   const u = c.user;
   const pendDep = await c.val("SELECT COUNT(*) AS n FROM cauzioni WHERE stato = 'da_verificare'");
   const nav = [['dash', '/aste/admin/', 'Dashboard', 'i-columns', 0], ['aste', '/aste/admin/aste', 'Aste', 'i-gavel', 0], ['cauz', '/aste/admin/cauzioni', 'Cauzioni', 'i-bank', pendDep],
-    ['utenti', '/aste/admin/utenti', 'Clienti e utenti', 'i-user', 0], ['email', '/aste/admin/email', 'Email inviate', 'i-mail', 0], ['log', '/aste/admin/log', 'Registro attività', 'i-doc', 0]];
+    ['utenti', '/aste/admin/utenti', 'Clienti e utenti', 'i-user', 0], ['sito', '/aste/admin/sito', 'Foto del sito', 'i-upload', 0], ['email', '/aste/admin/email', 'Email inviate', 'i-mail', 0], ['log', '/aste/admin/log', 'Registro attività', 'i-doc', 0]];
   if (isAdmin(u)) nav.push(['imp', '/aste/admin/impostazioni', 'Impostazioni', 'i-lock', 0]);
   return c.html(`<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">

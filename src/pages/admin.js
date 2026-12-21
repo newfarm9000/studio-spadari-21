@@ -7,6 +7,7 @@ import { CATEGORIE, STATI_CAUZIONE, phase, getAuction, bestBid, nextMin, bidsCou
 import { storeFile, deleteFile, KIND_DOC, KIND_IMAGE, KIND_RECEIPT } from '../lib/files.js';
 import { sendLater, mailCredentials, loginLink } from '../lib/mail.js';
 import { userInput, userValidate, userFormFields } from '../lib/users.js';
+import { SLOTS, photoSettings } from './sito.js';
 
 const post419 = (c) => c.text('Sessione scaduta o richiesta non valida. Torna indietro e ricarica la pagina.', 419);
 const userBadge = (s) => `<span class="badge badge-${s === 'attivo' ? 'done' : 'bad'}">${e(s)}</span>`;
@@ -769,4 +770,61 @@ export async function exportCsv(c) {
   }
   const fn = `verbale-${a.codice.replace(/[^A-Za-z0-9_-]/g, '_')}.csv`;
   return new Response('\ufeff' + out.join('\r\n'), { headers: c.headers({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${fn}"` }) });
+}
+
+// ============================================================== FOTO DEL SITO
+export async function sito(c) {
+  const g = needStaff(c); if (g) return g;
+  if (c.isPost) {
+    if (!(await c.csrfOk())) return post419(c);
+    const slot = await c.p('slot');
+    if (!SLOTS[slot]) return c.redirect('/aste/admin/sito');
+    const act = await c.p('action');
+    const old = await c.setting('foto_' + slot);
+    if (act === 'upload') {
+      const f = (await c.files('images'))[0];
+      if (!f) { c.flash('error', 'Seleziona una foto.'); return c.redirect('/aste/admin/sito'); }
+      const s = await storeFile(c.env, f, 'tmp', KIND_IMAGE);
+      if (!s.ok) { c.flash('error', 'Foto: ' + s.error); return c.redirect('/aste/admin/sito'); }
+      const key = `sito/${slot}-${randomHex(6)}.${s.key.split('.').pop()}`;
+      const obj = await c.env.FILES.get(s.key);
+      await c.env.FILES.put(key, obj.body, { httpMetadata: { contentType: s.mime } });
+      await c.env.FILES.delete(s.key);
+      await c.saveSetting('foto_' + slot, key);
+      if (old) await deleteFile(c.env, old);
+      await c.audit('foto_sito_caricata', 'impostazioni', null, slot);
+      c.flash('success', `${SLOTS[slot].label} pubblicata sul sito.`);
+    } else if (act === 'pos') {
+      const pos = await c.p('pos');
+      await c.saveSetting('foto_' + slot + '_pos', ['top', 'center', 'bottom'].includes(pos) ? pos : 'center');
+      c.flash('success', 'Inquadratura aggiornata.');
+    } else if (act === 'remove' && old) {
+      await deleteFile(c.env, old);
+      await c.saveSetting('foto_' + slot, '');
+      await c.audit('foto_sito_rimossa', 'impostazioni', null, slot);
+      c.flash('success', 'Foto rimossa: sul sito torna l\'immagine predefinita.');
+    }
+    return c.redirect('/aste/admin/sito');
+  }
+  const p = await photoSettings(c);
+  const card = (slot) => {
+    const d = SLOTS[slot], cur = p[slot];
+    const h = `${c.csrfField()}<input type="hidden" name="slot" value="${slot}">`;
+    const preview = cur
+      ? `<img src="${e(cur.url)}" alt="" class="site-photo ${slot === 'fondatore' ? 'tall' : 'wide'} pos-${cur.pos}">`
+      : `<div class="site-photo-empty ${slot === 'fondatore' ? 'tall' : 'wide'}">${d.fallback ? `<img src="${d.fallback}" alt="">` : '<span>LR</span>'}<small>Immagine predefinita</small></div>`;
+    return `<section class="panel"><div class="panel-head"><h2>${e(d.label)}</h2>${cur ? '<span class="badge badge-done">Pubblicata</span>' : '<span class="badge badge-off">Non caricata</span>'}</div>
+      <p class="muted small">${e(d.where)} · formato consigliato ${e(d.ratio)}, almeno 1200 px sul lato lungo.</p>
+      <div class="site-photo-wrap">${preview}</div>
+      <form method="post" action="/aste/admin/sito" enctype="multipart/form-data" class="form-grid">${h}<input type="hidden" name="action" value="upload">
+        <div class="field full"><label>${cur ? 'Sostituisci foto' : 'Carica foto'} (JPG, PNG, WebP)</label><input type="file" name="images" accept="image/jpeg,image/png,image/webp" required data-resize></div>
+        <div class="field full"><button class="btn btn-gold" type="submit"><svg class="ic"><use href="#i-upload"/></svg> Pubblica sul sito</button></div></form>
+      ${cur ? `<form method="post" action="/aste/admin/sito" class="inline-form">${h}<input type="hidden" name="action" value="pos">
+          <label class="small">Inquadratura <select name="pos">${[['top', 'In alto'], ['center', 'Centrata'], ['bottom', 'In basso']].map(([k, l]) => `<option value="${k}"${cur.pos === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+          <button class="btn btn-sm btn-ghost">Salva</button></form>
+        <form method="post" action="/aste/admin/sito" data-confirm="Rimuovere la foto? Sul sito tornerà l'immagine predefinita.">${h}<input type="hidden" name="action" value="remove"><button class="linklike danger small">Rimuovi foto</button></form>` : ''}
+    </section>`;
+  };
+  return adminPage(c, 'Foto del sito', 'sito', `<p class="muted">Le foto caricate qui compaiono subito sulla home di <a href="/" target="_blank">studiospadari21.it</a>. Vengono ridimensionate automaticamente prima dell'invio.</p>
+    <div class="grid-2">${card('team')}${card('fondatore')}</div>`, { 'Vedi il sito ↗': '/' });
 }

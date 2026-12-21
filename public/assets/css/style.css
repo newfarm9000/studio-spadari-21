@@ -248,3 +248,10 @@ p{margin:0 0 1em}
   .contact-list div{grid-template-columns:22px 1fr;row-gap:2px}
   .contact-list div > :last-child{grid-column:2}
 }
+
+/* Foto caricate da Admin → Foto del sito */
+.art-frame img.photo{width:100%;aspect-ratio:720/520;object-fit:cover;display:block}
+.portrait > img.photo{display:block}
+img.pos-top{object-position:50% 15%}
+img.pos-center{object-position:50% 50%}
+img.pos-bottom{object-position:50% 85%}
